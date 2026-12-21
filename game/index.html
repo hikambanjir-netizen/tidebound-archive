@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Tidebound Archive — Escape Room</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#06181d;font-family:Georgia,'Times New Roman',serif;color:#f3e5c3;overflow:hidden}
+#wrap{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;margin:auto;top:50%;transform:translateY(-50%);box-shadow:0 0 80px #000}
+canvas{width:100%;height:100%;display:block;cursor:pointer}
+.bar{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;padding:8px 14px;background:linear-gradient(#0b2b33ee,#071e25ee);border-bottom:2px solid #c9973f;z-index:5}
+#top{top:0}#top b{letter-spacing:2px;color:#ffd98a;font-size:clamp(13px,1.6vw,20px)}
+#objective{flex:1;font-style:italic;font-size:clamp(11px,1.25vw,16px);color:#cfe8e2}
+button{background:#173f49;color:#ffe2a0;border:1px solid #c9973f;border-radius:6px;padding:6px 12px;font-family:inherit;cursor:pointer;font-size:14px}
+button:hover{background:#1f5563}#timer{font-variant-numeric:tabular-nums;color:#9fd8cf}
+#bottom{bottom:0;top:auto;border-bottom:0;border-top:2px solid #c9973f;min-height:64px}
+#dialog{flex:1;font-size:clamp(12px,1.3vw,16px);line-height:1.35;color:#fff3d6;min-height:42px}
+#inv{display:flex;gap:8px}
+.slot{width:54px;height:54px;border:2px solid #7a5a24;border-radius:8px;background:#0d3039;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9px;color:#ffe2a0;cursor:pointer;text-align:center}
+.slot .ic{font-size:24px;line-height:1}.slot.sel{border-color:#ffd98a;box-shadow:0 0 12px #ffd98a88;background:#24505c}
+.slot.empty{opacity:.35;cursor:default}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#00000055,#000000bb);z-index:10}
+.card{background:linear-gradient(160deg,#123842,#0a242e);border:3px solid #c9973f;border-radius:14px;padding:26px 34px;max-width:640px;width:88%;text-align:center;box-shadow:0 20px 60px #000}
+.card h1{margin:0 0 6px;color:#ffd98a;letter-spacing:3px;font-size:clamp(26px,4vw,44px);text-shadow:0 2px 0 #5a3c10}
+.card h2{margin:0 0 12px;color:#9fd8cf;font-weight:normal;font-style:italic;font-size:17px}
+.card p{line-height:1.55;font-size:15.5px}
+.big{font-size:18px;padding:10px 34px;margin-top:10px;background:#8a5f18;color:#fff7df}
+.hidden{display:none!important}
+#pad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin:14px 0}
+#pad button{font-size:22px;padding:12px 0}
+#code{font-size:34px;letter-spacing:14px;background:#04141a;border:2px inset #c9973f;border-radius:8px;padding:8px;color:#8ff5d2;font-family:monospace;min-height:56px}
+.dialrow{display:flex;gap:22px;justify-content:center;margin:16px 0}
+.dial{display:flex;flex-direction:column;align-items:center;gap:6px}
+.dial .num{width:74px;height:74px;border-radius:50%;border:4px solid #c9973f;background:radial-gradient(circle at 35% 30%,#2c6472,#0d3039);font-size:34px;display:flex;align-items:center;justify-content:center;color:#ffe2a0}
+.stars{font-size:42px;color:#ffd98a;letter-spacing:8px}
+#hover{position:absolute;z-index:6;pointer-events:none;background:#04141acc;border:1px solid #c9973f;border-radius:5px;padding:3px 9px;font-size:13px;color:#ffe2a0;display:none}
+</style></head><body>
+<div id="wrap">
+<canvas id="cv" width="1280" height="720"></canvas>
+<div id="hover"></div>
+<div class="bar" id="top"><b>⚓ THE TIDEBOUND ARCHIVE</b><div id="objective"></div><span id="locks"></span><span id="timer">00:00</span>
+<button id="hintBtn">💡 Hint (H)</button><button id="muteBtn">🔊</button><button id="restartBtn">↻ Restart</button></div>
+<div class="bar" id="bottom"><div id="dialog"></div><div id="inv"></div></div>
+
+<div class="overlay" id="intro"><div class="card">
+<h1>THE TIDEBOUND<br>ARCHIVE</h1><h2>a one-room escape · the tide is coming in</h2>
+<p>The keeper locked the tidal observatory archive and rowed away — with you inside.
+Moonlight, a stopped clock, and water creeping under the door. The great door has
+<b>three locks</b>: a brass keyhole, a coded chain, and a crank bolt.</p>
+<p>🖱 Click anything that glows to examine it &nbsp;·&nbsp; select an item below, then click where to use it<br>
+⌨ <b>H</b> hint · <b>I</b> inventory · <b>Esc</b> close · digits work on keypads</p>
+<button class="big" id="startBtn">Begin the escape →</button></div></div>
+
+<div class="overlay hidden" id="keypad"><div class="card" style="max-width:400px">
+<h1 style="font-size:26px" id="padTitle">Brass Keypad</h1><div id="code">···</div>
+<div id="pad"></div>
+<button id="padClear">Clear</button> <button id="padClose">Step back (Esc)</button></div></div>
+
+<div class="overlay hidden" id="dialBox"><div class="card" style="max-width:460px">
+<h1 style="font-size:26px">Porthole Safe</h1>
+<p>Three brass dials. The shelf of tide-books must remember the order…</p>
+<div class="dialrow" id="dials"></div>
+<button class="big" id="dialTry">Turn the handle</button> <button id="dialClose">Step back</button></div></div>
+
+<div class="overlay hidden" id="win"><div class="card">
+<h1>🌊 YOU ESCAPED!</h1><div class="stars" id="stars">★★★</div>
+<p id="winText"></p><button class="big" id="againBtn">Play again ↻</button></div></div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body></html>
